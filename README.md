@@ -6,21 +6,96 @@ DSY2205 Desarrollo Full Stack III
 |---|---|---|
 | 1 | *"Desarrollando nuestro microservicio"* | Microservicio **Java 21 + Spring Boot 3** con CRUD de libros sobre **Oracle Autonomous Database** (carpeta `backend/`) |
 | 3 | *"Aplicando un patrón de diseño a nuestro desarrollo"* (Exp. 2, formativa 2) | Aplicación web **Angular 22** que gestiona los libros consumiendo los 5 endpoints del microservicio, construida con el arquetipo **MVC** y patrones de diseño (carpeta `frontend/`) |
-| **4** | *"Implementando lineamientos empresariales"* (Exp. 2, formativa 4) | **Arquetipo Maven propio** con patrones de diseño (carpeta `arquetipo/`). Con él se volvió a programar el microservicio (carpeta `backend/`, v2.0.0). Versionado con **Git Flow** y tags semánticos |
+| 4 | *"Implementando lineamientos empresariales"* (Exp. 2, formativa 3) | **Arquetipo Maven propio** con patrones de diseño (carpeta `arquetipo/`). Con él se volvió a programar el microservicio (carpeta `backend/`, v2.0.0). Versionado con **Git Flow** y tags semánticos |
+| **6** | *"Integrando el FrontEnd con el BackEnd de nuestras aplicaciones"* (Exp. 3, formativa 4) | El frontend Angular consume el microservicio generado con el arquetipo **en la nube**: imágenes en **Docker Hub**, URLs públicas con HTTPS, **CORS** en el backend y URL de la API configurable al arrancar (v3.0.0) |
 
-Versiones publicadas (tags): `v1.0.0` semana 1 · `v1.1.0` semana 3 · `v2.0.0` semana 4 · `v2.1.0` diseño Bootstrap personalizado (según comentarios del profesor) · `v2.1.1` corrección de diagramas del README. Detalle en el [CHANGELOG](CHANGELOG.md).
+Versiones publicadas (tags): `v1.0.0` semana 1 · `v1.1.0` semana 3 · `v2.0.0` semana 4 · `v2.1.0` diseño Bootstrap personalizado (según comentarios del profesor) · `v2.1.1` corrección de diagramas del README · `v3.0.0` semana 6. Detalle en el [CHANGELOG](CHANGELOG.md).
 
 ## Arquitectura
 
+La misma imagen del frontend funciona de dos formas, según la variable `API_URL` con que arranca el contenedor:
+
 ```mermaid
 flowchart LR
-    U[Navegador] -->|http://localhost:4200| N[frontend<br/>nginx + Angular]
-    N -->|/api/libros/** → /libros/**| B[backend<br/>Spring Boot :8080]
-    B -->|JPA + Wallet mTLS| DB[(Oracle Autonomous DB<br/>FS3DB · tabla LIBROS)]
+    subgraph Nube["Nube · servidor ulloa.cc (semana 6)"]
+        direction LR
+        U1[Navegador] -->|"https://biblioteca.ulloa.cc"| F1["frontend<br/>nginx + Angular"]
+        U1 -->|"HttpClient: GET/POST/PUT/DELETE<br/>https://biblioteca-api.ulloa.cc/libros"| B1["backend<br/>Spring Boot + CORS"]
+    end
+    subgraph Local["Local · docker compose"]
+        direction LR
+        U2[Navegador] -->|"http://localhost:4200"| F2["frontend<br/>nginx + Angular"]
+        F2 -->|"/api/libros → /libros"| B2["backend<br/>Spring Boot :8080"]
+    end
+    B1 -->|"JPA + wallet mTLS"| DB[("Oracle Autonomous DB<br/>FS3DB · tabla LIBROS")]
+    B2 -->|"JPA + wallet mTLS"| DB
 ```
 
-- El frontend llama siempre a la URL relativa `/api/libros`. Un proxy (nginx en Docker o `proxy.conf.json` con `ng serve`) la reenvía al microservicio quitando el prefijo `/api`.
-- Así el navegador ve el frontend y la API en el **mismo origen** y no se necesita configurar CORS en el backend.
+- **En la nube** (`API_URL` = URL pública del microservicio): el navegador llama directo a `https://biblioteca-api.ulloa.cc/libros`, **la misma URL que se usa en Postman**, como pide la guía de la semana 6. El microservicio autoriza el origen `https://biblioteca.ulloa.cc` con **CORS**.
+- **En local** (`API_URL` vacía): el frontend llama a la URL relativa `/api/libros` y un proxy (nginx en Docker o `proxy.conf.json` con `ng serve`) la reenvía al microservicio en el mismo origen.
+
+## Semana 6: integración del FrontEnd con el BackEnd en la nube
+
+La actividad pide que la aplicación Angular de la semana 3 consuma el microservicio generado con el arquetipo de la semana 4, ambos subidos a Docker Cloud, y que el CRUD de libros se vea en el frontend manipulando los datos en Oracle Cloud.
+
+### URLs públicas
+
+| Componente | URL |
+|---|---|
+| Aplicación web (Angular) | **https://biblioteca.ulloa.cc** |
+| Microservicio de libros | **https://biblioteca-api.ulloa.cc/libros** |
+| Imágenes en Docker Hub | [`rodolfoulloa/biblioteca-frontend`](https://hub.docker.com/r/rodolfoulloa/biblioteca-frontend) y [`rodolfoulloa/biblioteca-backend`](https://hub.docker.com/r/rodolfoulloa/biblioteca-backend) (`3.0.0` y `latest`) |
+
+### Cumplimiento de las instrucciones
+
+| Instrucción | Cómo se cumple |
+|---|---|
+| Integrar el microservicio generado con el arquetipo (semana 4) con el frontend Angular (semana 3) | `backend/` (generado con `microservicio-arquetipo`) y `frontend/` (Angular con MVC y patrones) se comunican por HTTP con `HttpClient` |
+| Adaptarlos para subirlos a Docker Cloud | Dockerfiles multi-etapa, imágenes publicadas en Docker Hub (Container Registry) y [`docker-compose.cloud.yml`](docker-compose.cloud.yml), que solo descarga las imágenes y las ejecuta |
+| Comunicación entre los dos desarrollos | El servicio Angular usa la URL pública del microservicio (la misma de Postman). El backend permite esas solicitudes con CORS (`CorsConfig`) |
+| CRUD de libros (GET todos, GET por ID, POST, PUT y DELETE) | `LibroApi` tiene un método por endpoint y las vistas del frontend los usan (ver [Endpoints y su uso en el frontend](#endpoints-y-su-uso-en-el-frontend)) |
+| El resultado se ve en el frontend, con los datos en Oracle Cloud | Libro creado, editado y eliminado desde https://biblioteca.ulloa.cc, verificado en la tabla `LIBROS` de Oracle Autonomous Database ([evidencias](#semana-6-crud-desde-el-frontend-en-la-nube)) |
+| Entregables: ZIP (microservicio, arquetipo, script de la BD y app web) y link de Git | `backend/`, `arquetipo/`, `backend/sql/crear_tabla_libros.sql` y `frontend/`, en el ZIP generado desde el tag `v3.0.0` |
+
+### Cambios para la integración
+
+| Componente | Cambio |
+|---|---|
+| Backend · [`CorsConfig`](backend/src/main/java/cl/duoc/biblioteca/config/CorsConfig.java) | Permite que el frontend publicado en otro dominio consuma la API desde el navegador. Los orígenes se configuran con `APP_CORS_ORIGENES` (por defecto `http://localhost:4200`) y solo se aceptan los métodos del CRUD. Un origen o un método no permitido recibe 403 |
+| Backend · pool de conexiones | Máximo 3 conexiones a Oracle (`DB_POOL_MAX`): la base Always Free admite unas 30 sesiones en total y la comparten varios proyectos |
+| Frontend · [`environment.ts`](frontend/src/environments/environment.ts) | La URL de la API se define **al arrancar**, no al compilar: `public/config.js` declara `window.__BIBLIOTECA_CONFIG__`. Sin configuración, se usa `/api/libros` (proxy) |
+| Frontend · [`docker/40-config-api.sh`](frontend/docker/40-config-api.sh) | Al iniciar el contenedor de nginx, escribe `config.js` con la variable `API_URL`. Así **la misma imagen** sirve en local y en la nube. nginx no guarda `config.js` en caché |
+
+### Despliegue
+
+La guía del curso propone Play with Docker, pero ese servicio fue dado de baja el 1 de marzo de 2026. Las imágenes de Docker Hub se ejecutan en un servidor propio con Docker, publicado en internet con Cloudflare Tunnel (HTTPS, sin abrir puertos). Es el mismo esquema que usé en la semana 5.
+
+En el servidor solo hacen falta `docker-compose.cloud.yml`, el `.env` y el wallet:
+
+```bash
+# .env (además de DB_SERVICE, DB_USER y DB_PASSWORD)
+DOCKERHUB_USER=rodolfoulloa
+VERSION=3.0.0
+URL_FRONTEND=https://biblioteca.ulloa.cc            # origen autorizado por CORS
+URL_API=https://biblioteca-api.ulloa.cc/libros     # URL que usa el frontend
+BIND=127.0.0.1                                     # solo localhost: Cloudflare publica los puertos
+PUERTO_API=4106
+PUERTO_FRONTEND=4105
+```
+
+```bash
+docker compose -f docker-compose.cloud.yml pull
+docker compose -f docker-compose.cloud.yml up -d
+```
+
+Para publicar una versión nueva de las imágenes desde el PC:
+
+```powershell
+docker build -t rodolfoulloa/biblioteca-backend:3.0.0 backend
+docker build -t rodolfoulloa/biblioteca-frontend:3.0.0 frontend
+docker push rodolfoulloa/biblioteca-backend:3.0.0
+docker push rodolfoulloa/biblioteca-frontend:3.0.0
+```
 
 ## Semana 4: arquetipo Maven propio y microservicio regenerado
 
@@ -117,10 +192,11 @@ gitGraph
 
 ```
 FS3_Exp1_S1/
-├── docker-compose.yml          # Levanta backend + frontend
+├── docker-compose.yml          # Levanta backend + frontend en local (compila las imágenes)
+├── docker-compose.cloud.yml    # Nube: ejecuta las imágenes de Docker Hub (semana 6)
 ├── .env.example                # Plantilla de credenciales (copiar como .env, no se sube)
 ├── CHANGELOG.md                # Historial de versiones
-├── docs/evidencias/            # Pantallazos (semana 3: app Angular · semana 4: Postman/Newman)
+├── docs/evidencias/            # Pantallazos (semana 3: app Angular · semana 4: Postman/Newman · semana 6: CRUD en la nube)
 ├── arquetipo/
 │   └── microservicio-arquetipo/ # Arquetipo Maven propio (semana 4)
 │       ├── pom.xml                                   # packaging maven-archetype
@@ -136,11 +212,12 @@ FS3_Exp1_S1/
 │   │   ├── factory/         # LibroFactory (Factory)
 │   │   ├── service/         # CrudService, AbstractCrudService (Template Method), LibroService
 │   │   ├── event/           # EventoEntidad, AuditoriaListener (Observer)
+│   │   ├── config/          # CorsConfig (orígenes del frontend permitidos, semana 6)
 │   │   ├── controller/      # LibroController (/libros), AuditoriaController (/auditoria)
 │   │   └── exception/       # ErrorResponse (Builder), GlobalExceptionHandler
-│   ├── src/test/java/...    # 22 pruebas (controller, service, factory, observer)
+│   ├── src/test/java/...    # 26 pruebas (controller, CORS, service, factory, observer)
 │   ├── sql/crear_tabla_libros.sql           # Script de la tabla + datos de prueba
-│   ├── postman/                             # Colección Postman v2
+│   ├── postman/                             # Colección Postman v2 y entorno "Biblioteca · Nube"
 │   ├── Dockerfile  .dockerignore
 │   └── pom.xml  mvnw  mvnw.cmd
 └── frontend/                   # Aplicación Angular de la semana 3
@@ -154,7 +231,9 @@ FS3_Exp1_S1/
     │   │   └── libro-detalle/               # Vista: detalle por ID
     │   ├── app.routes.ts                    # Rutas
     │   └── app.config.ts                    # HttpClient + router
-    ├── src/environments/environment.ts      # apiUrl = '/api/libros'
+    ├── src/environments/environment.ts      # apiUrl: config.js (API_URL) o '/api/libros'
+    ├── public/config.js                     # URL de la API definida al arrancar
+    ├── docker/40-config-api.sh              # Escribe config.js con API_URL al iniciar nginx
     ├── src/styles.css                       # Tema CSS personalizado sobre Bootstrap (paleta verde · oro · hueso)
     ├── proxy.conf.json                      # Proxy para ng serve
     ├── nginx.conf  Dockerfile  .dockerignore
@@ -295,13 +374,14 @@ npm start          # ng serve → http://localhost:4200
 
 ```powershell
 cd arquetipo\microservicio-arquetipo; .\mvnw.cmd install   # prueba de integración del arquetipo (genera ms-productos: 20 pruebas)
-cd backend;  .\mvnw.cmd test             # 22 pruebas (MockMvc + Mockito, sin BD)
-cd frontend; npx ng test --watch=false   # 19 pruebas Vitest
+cd backend;  .\mvnw.cmd test             # 26 pruebas (MockMvc + Mockito, sin BD)
+cd frontend; npx ng test --watch=false   # 23 pruebas Vitest
 ```
 
 Pruebas del backend:
 
 - `LibroControllerTest`: los 5 endpoints, el 404, los 400 por validación, el año fuera de rango, el JSON malformado y el ID no numérico.
+- `CorsConfigTest`: el preflight y el GET desde `https://biblioteca.ulloa.cc` reciben su origen en `Access-Control-Allow-Origin`; un origen ajeno y un método fuera del CRUD (`PATCH`) reciben 403.
 - `LibroServiceTest`: el algoritmo del Template Method (crear sin ID, copiar datos al actualizar) y que se publique el evento correcto en cada operación (Observer), o ninguno si falla.
 - `LibroFactoryTest`: la creación de entidades y respuestas con Factory y Builder.
 - `AuditoriaListenerTest`: el observador registra los eventos en orden y conserva los últimos 50.
@@ -309,17 +389,43 @@ Pruebas del backend:
 Pruebas del frontend:
 
 - `libro-api.spec.ts`: verifica con `HttpTestingController` el método HTTP, la URL y el body de cada uno de los 5 endpoints, y que el servicio es singleton.
+- `environment.spec.ts`: la URL de la API se toma de `config.js` (la URL pública de la nube), se le quita la barra final y, si no hay configuración, se usa `/api/libros`.
 - `libro-facade.spec.ts`: la lista observada se actualiza al cargar, agregar, actualizar y eliminar. También cubre la traducción de errores 404, 400 y "servicio no disponible".
 
 La colección Postman (`backend/postman/Biblioteca.postman_collection.json`) prueba el microservicio directo en `http://localhost:8080`. Se puede importar en Postman y ejecutar con *Run collection*, o correr con Newman:
 
 ```powershell
 npx newman run .\backend\postman\Biblioteca.postman_collection.json
+
+# Contra la nube (https://biblioteca-api.ulloa.cc)
+npx newman run .\backend\postman\Biblioteca.postman_collection.json -e .\backend\postman\biblioteca-nube.postman_environment.json
 ```
 
 Tiene 15 solicitudes y 30 aserciones, en tres carpetas: **1. CRUD** (los 5 endpoints, más verificaciones), **2. Validaciones y errores** (400 y 404) y **3. Patrón Observer** (`GET /auditoria` debe mostrar CREADO, ACTUALIZADO y ELIMINADO del libro de prueba).
 
 ## Evidencias
+
+### Semana 6: CRUD desde el frontend en la nube
+
+Recorrido hecho en https://biblioteca.ulloa.cc. Cada operación viaja del navegador a `https://biblioteca-api.ulloa.cc/libros` y de ahí a Oracle Autonomous Database. Cada cambio se verificó con una consulta a la tabla `LIBROS`.
+
+| # | Operación | Endpoint que usa el frontend | Resultado en Oracle |
+|---|---|---|---|
+| 1 | Catálogo inicial | `GET /libros` | 2 libros |
+| 2 | Agregar *La casa de los espíritus* (Isabel Allende, 1982, Novela) | `POST /libros` | Nueva fila con ID 61 |
+| 3 | Editar el género a *Realismo mágico* | `PUT /libros/61` | `61 · La casa de los espíritus · Isabel Allende · 1982 · Realismo mágico` |
+| 4 | Ver el detalle | `GET /libros/61` | — |
+| 5 | Eliminar (con confirmación) | `DELETE /libros/61` | El ID 61 ya no existe |
+
+![Catálogo en la nube, cargado desde Oracle](docs/evidencias/s6-01-listado-nube.jpg)
+![Formulario para agregar un libro](docs/evidencias/s6-02-nuevo-libro.jpg)
+![Libro creado (ID 61), ficha obtenida con GET /libros/61](docs/evidencias/s6-03-libro-creado.jpg)
+![Edición del libro (PUT /libros/61)](docs/evidencias/s6-04-editar.jpg)
+![Libro actualizado](docs/evidencias/s6-05-libro-actualizado.jpg)
+![Catálogo con el libro nuevo](docs/evidencias/s6-06-listado-con-nuevo.jpg)
+![Catálogo después de eliminar el libro](docs/evidencias/s6-07-eliminado.jpg)
+
+La colección Postman, ejecutada contra la URL pública con el entorno **Biblioteca · Nube**, pasa completa: **15 solicitudes, 30 aserciones, 0 fallidas**.
 
 ### Semana 4: microservicio generado con el arquetipo, probado con Postman contra Oracle
 

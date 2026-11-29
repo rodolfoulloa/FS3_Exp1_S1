@@ -2,6 +2,23 @@
 
 Todos los cambios relevantes del proyecto. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones usan [versionado semántico](https://semver.org/lang/es/).
 
+## [3.0.0] - 2026-11-29 · Semana 6: "Integrando el FrontEnd con el BackEnd de nuestras aplicaciones"
+
+### Agregado
+- **Despliegue en la nube:** imágenes `rodolfoulloa/biblioteca-backend` y `rodolfoulloa/biblioteca-frontend` en Docker Hub, ejecutadas con `docker-compose.cloud.yml` en un servidor propio publicado con Cloudflare Tunnel.
+  - Aplicación web: https://biblioteca.ulloa.cc
+  - Microservicio: https://biblioteca-api.ulloa.cc/libros
+- **CORS en el backend** (`CorsConfig`): orígenes permitidos por `APP_CORS_ORIGENES` y solo los métodos del CRUD. 4 pruebas nuevas (26 en total).
+- Entorno Postman **Biblioteca · Nube**: la colección pasa completa contra la URL pública (15 solicitudes y 30 aserciones).
+- Evidencias del CRUD hecho desde el frontend en la nube y verificado en la tabla `LIBROS` de Oracle.
+
+### Cambiado
+- **El frontend consume la URL pública del microservicio**, la misma que se usa en Postman. La URL se define al arrancar el contenedor (`API_URL` → `config.js`), así la misma imagen sirve en local y en la nube. Sin configuración sigue usando `/api/libros` por el proxy. 4 pruebas nuevas (23 en total).
+- El pool de conexiones a Oracle se limita a 3 (`DB_POOL_MAX`): la base Always Free admite unas 30 sesiones y la comparten varios proyectos.
+
+### Seguridad
+- **Ruptura de compatibilidad (versión mayor):** el backend ya no acepta solicitudes de navegador desde cualquier origen; hay que declarar el frontend en `APP_CORS_ORIGENES`.
+
 ## [2.1.1] - 2026-11-15
 
 ### Corregido
@@ -54,6 +71,7 @@ Todos los cambios relevantes del proyecto. El formato sigue [Keep a Changelog](h
 - Microservicio Spring Boot 3 con el CRUD de libros (`/libros`) sobre Oracle Autonomous Database con wallet.
 - Script SQL de la tabla `LIBROS` y colección Postman.
 
+[3.0.0]: https://github.com/rodolfoulloa/FS3_Exp1_S1/compare/v2.1.1...v3.0.0
 [2.1.1]: https://github.com/rodolfoulloa/FS3_Exp1_S1/compare/v2.1.0...v2.1.1
 [2.1.0]: https://github.com/rodolfoulloa/FS3_Exp1_S1/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/rodolfoulloa/FS3_Exp1_S1/compare/v1.1.0...v2.0.0

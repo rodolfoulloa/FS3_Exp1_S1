@@ -10,4 +10,8 @@ RUN npm run build
 FROM nginx:alpine
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/dist/frontend/browser /usr/share/nginx/html
+# Al arrancar escribe config.js con la variable API_URL (URL pública del microservicio)
+COPY docker/40-config-api.sh /docker-entrypoint.d/40-config-api.sh
+RUN sed -i 's/$//' /docker-entrypoint.d/40-config-api.sh && chmod +x /docker-entrypoint.d/40-config-api.sh
+ENV API_URL=""
 EXPOSE 80
