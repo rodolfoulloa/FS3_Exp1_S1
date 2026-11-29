@@ -2,6 +2,11 @@
 
 Todos los cambios relevantes del proyecto. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones usan [versionado semántico](https://semver.org/lang/es/).
 
+## [3.0.1] - 2026-11-29
+
+### Agregado
+- README: sección **Cumplimiento de la pauta** de la semana 6, que relaciona cada uno de los 5 criterios con su evidencia.
+
 ## [3.0.0] - 2026-11-29 · Semana 6: "Integrando el FrontEnd con el BackEnd de nuestras aplicaciones"
 
 ### Agregado
@@ -71,6 +76,7 @@ Todos los cambios relevantes del proyecto. El formato sigue [Keep a Changelog](h
 - Microservicio Spring Boot 3 con el CRUD de libros (`/libros`) sobre Oracle Autonomous Database con wallet.
 - Script SQL de la tabla `LIBROS` y colección Postman.
 
+[3.0.1]: https://github.com/rodolfoulloa/FS3_Exp1_S1/compare/v3.0.0...v3.0.1
 [3.0.0]: https://github.com/rodolfoulloa/FS3_Exp1_S1/compare/v2.1.1...v3.0.0
 [2.1.1]: https://github.com/rodolfoulloa/FS3_Exp1_S1/compare/v2.1.0...v2.1.1
 [2.1.0]: https://github.com/rodolfoulloa/FS3_Exp1_S1/compare/v2.0.0...v2.1.0

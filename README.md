@@ -9,7 +9,7 @@ DSY2205 Desarrollo Full Stack III
 | 4 | *"Implementando lineamientos empresariales"* (Exp. 2, formativa 3) | **Arquetipo Maven propio** con patrones de diseño (carpeta `arquetipo/`). Con él se volvió a programar el microservicio (carpeta `backend/`, v2.0.0). Versionado con **Git Flow** y tags semánticos |
 | **6** | *"Integrando el FrontEnd con el BackEnd de nuestras aplicaciones"* (Exp. 3, formativa 4) | El frontend Angular consume el microservicio generado con el arquetipo **en la nube**: imágenes en **Docker Hub**, URLs públicas con HTTPS, **CORS** en el backend y URL de la API configurable al arrancar (v3.0.0) |
 
-Versiones publicadas (tags): `v1.0.0` semana 1 · `v1.1.0` semana 3 · `v2.0.0` semana 4 · `v2.1.0` diseño Bootstrap personalizado (según comentarios del profesor) · `v2.1.1` corrección de diagramas del README · `v3.0.0` semana 6. Detalle en el [CHANGELOG](CHANGELOG.md).
+Versiones publicadas (tags): `v1.0.0` semana 1 · `v1.1.0` semana 3 · `v2.0.0` semana 4 · `v2.1.0` diseño Bootstrap personalizado (según comentarios del profesor) · `v2.1.1` corrección de diagramas del README · `v3.0.0` semana 6 · `v3.0.1` tabla de cumplimiento de la pauta. Detalle en el [CHANGELOG](CHANGELOG.md).
 
 ## Arquitectura
 
@@ -46,6 +46,18 @@ La actividad pide que la aplicación Angular de la semana 3 consuma el microserv
 | Microservicio de libros | **https://biblioteca-api.ulloa.cc/libros** |
 | Imágenes en Docker Hub | [`rodolfoulloa/biblioteca-frontend`](https://hub.docker.com/r/rodolfoulloa/biblioteca-frontend) y [`rodolfoulloa/biblioteca-backend`](https://hub.docker.com/r/rodolfoulloa/biblioteca-backend) (`3.0.0` y `latest`) |
 
+### Cumplimiento de la pauta
+
+Pauta de evaluación formativa *"Integrando el FrontEnd con el BackEnd de nuestras aplicaciones"*:
+
+| # | Criterio | Dónde se cumple |
+|---|---|---|
+| 1 | Crea un GIT como repositorio de las operaciones realizadas durante el desarrollo de la aplicación web | Este repositorio, con **Git Flow**: ramas `feature/*`, `release/*` y `hotfix/*`, merges `--no-ff` y un tag por entrega (`v1.0.0` a `v3.0.1`). Commits con Conventional Commits. Ver [Lineamientos de versionado](#3-lineamientos-de-versionado-git-flow) y el [CHANGELOG](CHANGELOG.md) |
+| 2 | Implementa un arquetipo propio en la programación del microservicio en Java Spring Boot | [`arquetipo/microservicio-arquetipo`](arquetipo/microservicio-arquetipo) (`cl.duoc.arquetipos:microservicio-arquetipo:1.0.0`). El microservicio de `backend/` se generó con él. Ver [Arquetipo `microservicio-arquetipo`](#1-arquetipo-microservicio-arquetipo) |
+| 3 | Implementa el patrón de diseño en la programación del FrontEnd en Angular | Arquetipo **MVC**: `LibroApi` (Modelo), `LibroFacade` (Controlador, patrón Facade) y los componentes (Vista). Además, Singleton, Observer y Decorator. Ver [Arquetipo y patrones de diseño (frontend)](#arquetipo-y-patrones-de-diseño-frontend) |
+| 4 | Integra la comunicación entre el FrontEnd y el BackEnd subiendo los elementos a Docker Cloud | Imágenes en Docker Hub (`rodolfoulloa/biblioteca-frontend` y `rodolfoulloa/biblioteca-backend`). En la nube, **https://biblioteca.ulloa.cc** consume **https://biblioteca-api.ulloa.cc/libros** con `HttpClient`, y el backend lo autoriza con CORS. Ver [Cambios para la integración](#cambios-para-la-integración) y [Despliegue](#despliegue) |
+| 5 | Desarrolla un microservicio que se comunica eficientemente con la base de datos Oracle en todos sus métodos, asegurando la validación a través de la herramienta POSTMAN | Los 5 métodos del CRUD trabajan sobre la tabla `LIBROS` de Oracle Autonomous Database, con un pool de 3 conexiones. La colección Postman pasa completa contra la URL pública: **15 solicitudes, 30 aserciones, 0 fallidas**. El CRUD hecho desde el frontend quedó verificado en Oracle. Ver [evidencias de la semana 6](#semana-6-crud-desde-el-frontend-en-la-nube) |
+
 ### Cumplimiento de las instrucciones
 
 | Instrucción | Cómo se cumple |
@@ -55,7 +67,7 @@ La actividad pide que la aplicación Angular de la semana 3 consuma el microserv
 | Comunicación entre los dos desarrollos | El servicio Angular usa la URL pública del microservicio (la misma de Postman). El backend permite esas solicitudes con CORS (`CorsConfig`) |
 | CRUD de libros (GET todos, GET por ID, POST, PUT y DELETE) | `LibroApi` tiene un método por endpoint y las vistas del frontend los usan (ver [Endpoints y su uso en el frontend](#endpoints-y-su-uso-en-el-frontend)) |
 | El resultado se ve en el frontend, con los datos en Oracle Cloud | Libro creado, editado y eliminado desde https://biblioteca.ulloa.cc, verificado en la tabla `LIBROS` de Oracle Autonomous Database ([evidencias](#semana-6-crud-desde-el-frontend-en-la-nube)) |
-| Entregables: ZIP (microservicio, arquetipo, script de la BD y app web) y link de Git | `backend/`, `arquetipo/`, `backend/sql/crear_tabla_libros.sql` y `frontend/`, en el ZIP generado desde el tag `v3.0.0` |
+| Entregables: ZIP (microservicio, arquetipo, script de la BD y app web) y link de Git | `backend/`, `arquetipo/`, `backend/sql/crear_tabla_libros.sql` y `frontend/`, en el ZIP generado desde el tag `v3.0.1` |
 
 ### Cambios para la integración
 
