@@ -1,0 +1,33 @@
+# Biblioteca · despliegue en la nube (servidor ulloa.cc u otro host con Docker)
+# Usa las imágenes publicadas en Docker Hub (Container Registry): no compila nada.
+#   docker compose -f docker-compose.cloud.yml up -d
+# En el servidor se necesitan solo este archivo, el .env y la carpeta wallet/.
+#
+# Comunicación FrontEnd -> BackEnd (semana 6): el navegador llama directo a la URL
+# pública del microservicio (API_URL, la misma que se usa en Postman) y el
+# microservicio autoriza el origen del frontend con CORS (APP_CORS_ORIGENES).
+services:
+  backend:
+    image: ${DOCKERHUB_USER:-rodolfoulloa}/biblioteca-backend:${VERSION:-3.0.0}
+    env_file: .env            # DB_SERVICE, DB_USER, DB_PASSWORD
+    environment:
+      APP_CORS_ORIGENES: ${URL_FRONTEND:-http://localhost:4200}
+      DB_POOL_MAX: "3"        # la base Always Free admite ~30 sesiones en total
+      JAVA_TOOL_OPTIONS: "-Xmx256m -Xss512k -XX:+UseSerialGC"
+    volumes:
+      - ./wallet:/app/wallet:ro
+    ports:
+      - "${BIND:-0.0.0.0}:${PUERTO_API:-8080}:8080"
+    mem_limit: 512m
+    restart: unless-stopped
+
+  frontend:
+    image: ${DOCKERHUB_USER:-rodolfoulloa}/biblioteca-frontend:${VERSION:-3.0.0}
+    environment:
+      API_URL: ${URL_API:-}   # vacío = /api/libros por el proxy de nginx
+    ports:
+      - "${BIND:-0.0.0.0}:${PUERTO_FRONTEND:-4200}:80"
+    depends_on:
+      - backend
+    mem_limit: 64m
+    restart: unless-stopped
