@@ -83,6 +83,6 @@ export class LibroForm {
     // Si la operación falla, el facade publica el error y no se navega.
     operacion
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((libro: Libro) => this.router.navigate(['/libros', libro.id]));
+      .subscribe((libro: Libro) => void this.router.navigate(['/libros', libro.id]));
   }
 }

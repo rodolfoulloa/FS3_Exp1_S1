@@ -8,11 +8,11 @@ import { LibroFacade } from './libro-facade';
 describe('LibroFacade', () => {
   let facade: LibroFacade;
   let api: {
-    listar: ReturnType<typeof vi.fn>;
-    obtenerPorId: ReturnType<typeof vi.fn>;
-    crear: ReturnType<typeof vi.fn>;
-    actualizar: ReturnType<typeof vi.fn>;
-    eliminar: ReturnType<typeof vi.fn>;
+    listar: jasmine.Spy;
+    obtenerPorId: jasmine.Spy;
+    crear: jasmine.Spy;
+    actualizar: jasmine.Spy;
+    eliminar: jasmine.Spy;
   };
 
   const rayuela: Libro = {
@@ -36,11 +36,11 @@ describe('LibroFacade', () => {
 
   beforeEach(() => {
     api = {
-      listar: vi.fn(() => of([rayuela, principito])),
-      obtenerPorId: vi.fn(),
-      crear: vi.fn(),
-      actualizar: vi.fn(),
-      eliminar: vi.fn(),
+      listar: jasmine.createSpy('listar').and.callFake(() => of([rayuela, principito])),
+      obtenerPorId: jasmine.createSpy('obtenerPorId'),
+      crear: jasmine.createSpy('crear'),
+      actualizar: jasmine.createSpy('actualizar'),
+      eliminar: jasmine.createSpy('eliminar'),
     };
     TestBed.configureTestingModule({
       providers: [{ provide: LibroApi, useValue: api }],
@@ -74,7 +74,7 @@ describe('LibroFacade', () => {
       genero: 'Cuento',
     };
     const creado: Libro = { id: 3, ...datos };
-    api.crear.mockReturnValue(of(creado));
+    api.crear.and.returnValue(of(creado));
 
     const resultado = await firstValueFrom(facade.agregar(datos));
 
@@ -87,7 +87,7 @@ describe('LibroFacade', () => {
     facade.cargarLibros();
     const cambios: LibroDatos = { ...rayuela, genero: 'Novela experimental' };
     const actualizado: Libro = { ...rayuela, genero: 'Novela experimental' };
-    api.actualizar.mockReturnValue(of(actualizado));
+    api.actualizar.and.returnValue(of(actualizado));
 
     await firstValueFrom(facade.actualizar(1, cambios));
 
@@ -97,7 +97,7 @@ describe('LibroFacade', () => {
 
   it('eliminar() quita el libro de la lista', async () => {
     facade.cargarLibros();
-    api.eliminar.mockReturnValue(of(undefined));
+    api.eliminar.and.returnValue(of(undefined));
 
     facade.eliminar(1).subscribe();
 
@@ -106,7 +106,7 @@ describe('LibroFacade', () => {
   });
 
   it('seleccionar() publica el libro para la vista de detalle', async () => {
-    api.obtenerPorId.mockReturnValue(of(principito));
+    api.obtenerPorId.and.returnValue(of(principito));
 
     facade.seleccionar(2);
 
@@ -115,7 +115,7 @@ describe('LibroFacade', () => {
   });
 
   it('traduce el 404 del backend al mensaje del microservicio', async () => {
-    api.obtenerPorId.mockReturnValue(
+    api.obtenerPorId.and.returnValue(
       throwError(
         () =>
           new HttpErrorResponse({
@@ -134,7 +134,7 @@ describe('LibroFacade', () => {
 
   it('no modifica la lista si eliminar() falla con 404', async () => {
     facade.cargarLibros();
-    api.eliminar.mockReturnValue(
+    api.eliminar.and.returnValue(
       throwError(() => new HttpErrorResponse({ status: 404, error: { error: 'No existe un libro con ID 1' } })),
     );
 
@@ -145,7 +145,7 @@ describe('LibroFacade', () => {
   });
 
   it('traduce el 400 con el detalle de las validaciones', async () => {
-    api.crear.mockReturnValue(
+    api.crear.and.returnValue(
       throwError(
         () =>
           new HttpErrorResponse({
@@ -161,7 +161,7 @@ describe('LibroFacade', () => {
   });
 
   it('informa cuando el microservicio no está disponible', async () => {
-    api.listar.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 0 })));
+    api.listar.and.returnValue(throwError(() => new HttpErrorResponse({ status: 0 })));
 
     facade.cargarLibros();
 
@@ -169,11 +169,87 @@ describe('LibroFacade', () => {
   });
 
   it('limpiarError() borra el mensaje de error', async () => {
-    api.listar.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 500 })));
+    api.listar.and.returnValue(throwError(() => new HttpErrorResponse({ status: 500 })));
     facade.cargarLibros();
 
     facade.limpiarError();
 
     expect(await errorActual()).toBeNull();
+  });
+
+  it('un error 500 se informa con su código', async () => {
+    api.listar.and.returnValue(throwError(() => new HttpErrorResponse({ status: 500 })));
+
+    facade.cargarLibros();
+
+    expect(await errorActual()).toBe('Error del servidor (500). Intenta nuevamente.');
+  });
+
+  it('traduce un error que no es HTTP a un mensaje genérico', async () => {
+    api.listar.and.returnValue(throwError(() => new Error('fallo inesperado')));
+
+    facade.cargarLibros();
+
+    expect(await errorActual()).toBe('Ocurrió un error inesperado.');
+  });
+
+  it('un 400 sin detalle muestra solo "Datos inválidos."', async () => {
+    api.crear.and.returnValue(throwError(() => new HttpErrorResponse({ status: 400, error: null })));
+
+    facade.agregar({ titulo: '', autor: '', anioPublicacion: 1, genero: '' }).subscribe();
+
+    expect(await errorActual()).toBe('Datos inválidos.');
+  });
+
+  it('un 404 sin cuerpo usa un mensaje por defecto', async () => {
+    api.obtenerPorId.and.returnValue(
+      throwError(() => new HttpErrorResponse({ status: 404, error: null })),
+    );
+
+    facade.seleccionar(99);
+
+    expect(await errorActual()).toBe('El libro solicitado no existe.');
+    expect(await firstValueFrom(facade.seleccionado$)).toBeNull();
+  });
+
+  it('actualizar() también refresca el libro que se está viendo en detalle', async () => {
+    api.obtenerPorId.and.returnValue(of(rayuela));
+    facade.seleccionar(1);
+    const actualizado: Libro = { ...rayuela, genero: 'Novela experimental' };
+    api.actualizar.and.returnValue(of(actualizado));
+
+    facade.actualizar(1, actualizado).subscribe();
+
+    expect(await firstValueFrom(facade.seleccionado$)).toEqual(actualizado);
+  });
+
+  it('actualizar() de otro libro no cambia el que se está viendo', async () => {
+    api.obtenerPorId.and.returnValue(of(rayuela));
+    facade.seleccionar(1);
+    api.actualizar.and.returnValue(of({ ...principito, genero: 'Cuento' }));
+
+    facade.actualizar(2, principito).subscribe();
+
+    expect(await firstValueFrom(facade.seleccionado$)).toEqual(rayuela);
+  });
+
+  it('eliminar() del libro que se está viendo limpia el detalle', async () => {
+    api.obtenerPorId.and.returnValue(of(rayuela));
+    facade.seleccionar(1);
+    api.eliminar.and.returnValue(of(undefined));
+
+    facade.eliminar(1).subscribe();
+
+    expect(await firstValueFrom(facade.seleccionado$)).toBeNull();
+  });
+
+  it('eliminar() de otro libro mantiene el detalle', async () => {
+    api.obtenerPorId.and.returnValue(of(rayuela));
+    facade.seleccionar(1);
+    api.eliminar.and.returnValue(of(undefined));
+
+    facade.eliminar(2).subscribe();
+
+    expect(await firstValueFrom(facade.seleccionado$)).toEqual(rayuela);
   });
 });

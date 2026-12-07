@@ -22,8 +22,13 @@ export const API_URL_POR_DEFECTO = '/api/libros';
 
 /** Devuelve la URL de la API sin barra final, o la URL por defecto si no hay una válida. */
 export function resolverApiUrl(config?: ConfiguracionApp | null): string {
-  const url = config?.apiUrl?.trim();
-  return url ? url.replace(/\/+$/, '') : API_URL_POR_DEFECTO;
+  let url = config?.apiUrl?.trim() ?? '';
+  // Se quitan las barras finales sin expresión regular (evita el backtracking
+  // que SonarQube marca en /\/+$/).
+  while (url.endsWith('/')) {
+    url = url.slice(0, -1);
+  }
+  return url || API_URL_POR_DEFECTO;
 }
 
 declare global {
