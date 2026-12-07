@@ -2,6 +2,25 @@
 
 Todos los cambios relevantes del proyecto. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones usan [versionado semántico](https://semver.org/lang/es/).
 
+## [3.1.0] - 2026-12-06 · Semana 7: "Aplicando pruebas unitarias a nuestro desarrollo"
+
+### Agregado
+- **Integración con SonarQube** (`frontend/sonar-project.properties`): cobertura de Istanbul (lcov) y resultados de las pruebas. El scanner es una dependencia de desarrollo (`@sonar/scan`, `npm run sonar`) y el token se entrega en `SONAR_TOKEN`.
+- `frontend/karma-sonar-reporter.js`: reporter de Karma que escribe los resultados en el formato *Generic Test Execution*, para que SonarQube muestre las pruebas unitarias.
+- Pruebas de `LibroLista`, `LibroForm`, `LibroDetalle`, las rutas con `appConfig` y las ramas pendientes del facade: **de 23 a 61 pruebas**. Doble de prueba del facade en `src/testing/`.
+- Evidencias de Karma, del reporte de cobertura y de SonarQube.
+
+### Cambiado
+- **Las pruebas del frontend usan Karma + Jasmine** (builder `@angular/build:karma`) en lugar de Vitest, como pide la pauta. `karma.conf.js` corre en Chrome sin interfaz, en orden aleatorio, y exige al menos 80 % de cobertura.
+- Script `npm run test:ci` (pruebas con cobertura, sin modo vigilancia).
+
+### Corregido
+- Hallazgos de SonarQube: expresión regular con *backtracking* en `environment.ts` y promesas de `router.navigate()` sin manejar.
+
+### Resultado
+- Karma: 61 pruebas aprobadas. Istanbul: 100 % de sentencias, funciones y líneas, y 97,14 % de ramas.
+- SonarQube: 99,3 % de cobertura, 61 pruebas, 0 bugs, 0 vulnerabilidades, 0 code smells y Quality Gate aprobado.
+
 ## [3.0.1] - 2026-11-29
 
 ### Agregado
@@ -76,6 +95,7 @@ Todos los cambios relevantes del proyecto. El formato sigue [Keep a Changelog](h
 - Microservicio Spring Boot 3 con el CRUD de libros (`/libros`) sobre Oracle Autonomous Database con wallet.
 - Script SQL de la tabla `LIBROS` y colección Postman.
 
+[3.1.0]: https://github.com/rodolfoulloa/FS3_Exp1_S1/compare/v3.0.1...v3.1.0
 [3.0.1]: https://github.com/rodolfoulloa/FS3_Exp1_S1/compare/v3.0.0...v3.0.1
 [3.0.0]: https://github.com/rodolfoulloa/FS3_Exp1_S1/compare/v2.1.1...v3.0.0
 [2.1.1]: https://github.com/rodolfoulloa/FS3_Exp1_S1/compare/v2.1.0...v2.1.1

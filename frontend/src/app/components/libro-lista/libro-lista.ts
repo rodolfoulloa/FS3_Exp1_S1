@@ -40,7 +40,8 @@ export class LibroLista implements OnInit {
       this.idBuscado.markAsTouched();
       return;
     }
-    this.router.navigate(['/libros', this.idBuscado.value]);
+    // void: el resultado de la navegación no se usa (la vista de detalle maneja el 404)
+    void this.router.navigate(['/libros', this.idBuscado.value]);
   }
 
   /** Pide confirmación y elimina el libro (DELETE /libros/{id}). */
