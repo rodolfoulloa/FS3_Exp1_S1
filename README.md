@@ -8,8 +8,9 @@ DSY2205 Desarrollo Full Stack III
 | 3 | *"Aplicando un patrón de diseño a nuestro desarrollo"* (Exp. 2, formativa 2) | Aplicación web **Angular 22** que gestiona los libros consumiendo los 5 endpoints del microservicio, construida con el arquetipo **MVC** y patrones de diseño (carpeta `frontend/`) |
 | 4 | *"Implementando lineamientos empresariales"* (Exp. 2, formativa 3) | **Arquetipo Maven propio** con patrones de diseño (carpeta `arquetipo/`). Con él se volvió a programar el microservicio (carpeta `backend/`, v2.0.0). Versionado con **Git Flow** y tags semánticos |
 | **6** | *"Integrando el FrontEnd con el BackEnd de nuestras aplicaciones"* (Exp. 3, formativa 4) | El frontend Angular consume el microservicio generado con el arquetipo **en la nube**: imágenes en **Docker Hub**, URLs públicas con HTTPS, **CORS** en el backend y URL de la API configurable al arrancar (v3.0.0) |
+| **7** | *"Aplicando pruebas unitarias a nuestro desarrollo"* (Exp. 3, formativa 5) | Pruebas unitarias del frontend con **Karma + Jasmine** (61 pruebas) y cobertura con **Istanbul**, integradas con **SonarQube**: 99,3 % de cobertura y Quality Gate aprobado (v3.1.0) |
 
-Versiones publicadas (tags): `v1.0.0` semana 1 · `v1.1.0` semana 3 · `v2.0.0` semana 4 · `v2.1.0` diseño Bootstrap personalizado (según comentarios del profesor) · `v2.1.1` corrección de diagramas del README · `v3.0.0` semana 6 · `v3.0.1` tabla de cumplimiento de la pauta. Detalle en el [CHANGELOG](CHANGELOG.md).
+Versiones publicadas (tags): `v1.0.0` semana 1 · `v1.1.0` semana 3 · `v2.0.0` semana 4 · `v2.1.0` diseño Bootstrap personalizado (según comentarios del profesor) · `v2.1.1` corrección de diagramas del README · `v3.0.0` semana 6 · `v3.0.1` tabla de cumplimiento de la pauta · `v3.1.0` semana 7. Detalle en el [CHANGELOG](CHANGELOG.md).
 
 ## Arquitectura
 
@@ -33,6 +34,71 @@ flowchart LR
 
 - **En la nube** (`API_URL` = URL pública del microservicio): el navegador llama directo a `https://biblioteca-api.ulloa.cc/libros`, **la misma URL que se usa en Postman**, como pide la guía de la semana 6. El microservicio autoriza el origen `https://biblioteca.ulloa.cc` con **CORS**.
 - **En local** (`API_URL` vacía): el frontend llama a la URL relativa `/api/libros` y un proxy (nginx en Docker o `proxy.conf.json` con `ng serve`) la reenvía al microservicio en el mismo origen.
+
+## Semana 7: pruebas unitarias con Karma y cobertura en SonarQube
+
+La actividad pide agregar pruebas unitarias al frontend Angular de la semana 6, configurar **Karma**, integrar el proyecto con **SonarQube** y llegar a **al menos 80 % de cobertura**, todo ejecutado en local.
+
+### Resultado
+
+| Herramienta | Resultado |
+|---|---|
+| **Karma + Jasmine** (Chrome sin interfaz, orden aleatorio) | **61 pruebas, 0 fallidas**, en 8 archivos `.spec.ts` |
+| **Istanbul** (karma-coverage) | Sentencias **100 %** (112/112) · Ramas **97,14 %** (34/35) · Funciones **100 %** (39/39) · Líneas **100 %** (103/103) |
+| **SonarQube** 26.11 Community (`biblioteca-frontend`) | Cobertura **99,3 %** (líneas 100 %, condiciones 97,1 %) · **61 pruebas** · **0** bugs, vulnerabilidades, code smells y security hotspots · 0 % de duplicación · **A** en confiabilidad, seguridad y mantenibilidad · **Quality Gate aprobado** |
+
+### Cumplimiento de la pauta (semana 7)
+
+| # | Criterio | Dónde se cumple |
+|---|---|---|
+| 1 | Crea un GIT como repositorio de las operaciones realizadas durante el desarrollo de la aplicación web | Este repositorio. La semana 7 se trabajó en la rama `feature/pruebas-karma-sonar`, integrada con Git Flow (`release/3.1.0` y tag `v3.1.0`), con commits por paso: migración a Karma, pruebas nuevas e integración con SonarQube |
+| 2 | Configura correctamente el proyecto Angular para SonarQube | [`frontend/sonar-project.properties`](frontend/sonar-project.properties): clave del proyecto, fuentes, pruebas, exclusiones y rutas de los reportes. El scanner es una dependencia de desarrollo (`@sonar/scan`) con el script `npm run sonar`. El token no se guarda en el repositorio: se entrega en la variable `SONAR_TOKEN` |
+| 3 | Implementa la configuración de Karma al desarrollo FrontEnd | [`frontend/karma.conf.js`](frontend/karma.conf.js) y el builder `@angular/build:karma` en `angular.json` (reemplaza a Vitest, el runner por defecto de Angular 22). Jasmine en Chrome sin interfaz, cobertura con karma-coverage y **umbral mínimo de 80 %**: si la cobertura baja de ese valor, `ng test` falla |
+| 4 | Integra pruebas unitarias mediante SonarQube al desarrollo FrontEnd | [`frontend/karma-sonar-reporter.js`](frontend/karma-sonar-reporter.js) escribe los resultados de Karma en el formato *Generic Test Execution*, y SonarQube muestra las **61 pruebas** (`sonar.testExecutionReportPaths`) |
+| 5 | Integra porcentaje de cobertura mediante SonarQube al desarrollo FrontEnd | Istanbul genera `coverage/frontend/lcov.info` y SonarQube lo importa (`sonar.javascript.lcov.reportPaths`): **99,3 %** de cobertura, sobre el 80 % pedido. Ver [evidencias](#semana-7-pruebas-unitarias-y-sonarqube) |
+
+### Pruebas por archivo
+
+| Archivo | Pruebas | Qué verifica |
+|---|---|---|
+| `facades/libro-facade.spec.ts` | 19 | Estado observable (Observer) al cargar, agregar, actualizar y eliminar; detalle seleccionado; traducción de errores 0, 400, 404, 500 y errores que no son HTTP |
+| `components/libro-lista/libro-lista.spec.ts` | 12 | Carga inicial, filas y total, indicador de carga, buscador por ID (válido, vacío y menor que 1), eliminar con y sin confirmación |
+| `components/libro-form/libro-form.spec.ts` | 8 | Modo crear y editar, validaciones (obligatorios, año entre 0 y 2100), datos sin espacios de sobra, POST y PUT, y que no navega si el backend falla |
+| `services/libro-api.spec.ts` | 6 | Método HTTP, URL y body de los 5 endpoints (`HttpTestingController`) y que el servicio es singleton |
+| `app.routes.spec.ts` | 6 | Cada URL muestra la vista correcta con la configuración real (`appConfig`), incluidas las redirecciones |
+| `environments/environment.spec.ts` | 4 | URL de la API: por defecto, vacía, URL pública y barra final |
+| `components/libro-detalle/libro-detalle.spec.ts` | 4 | Consulta por el `:id` de la URL, datos mostrados, cambio de `:id` e indicador de carga |
+| `app.spec.ts` | 2 | Creación de la aplicación y título |
+
+Los componentes se prueban con un doble del facade ([`src/testing/facade-falso.ts`](frontend/src/testing/facade-falso.ts)), así no hacen llamadas HTTP y cada prueba controla qué "responde el microservicio". Ese archivo y `main.ts` (que solo arranca la aplicación) quedan fuera de la cobertura.
+
+### Cómo ejecutarlo en local
+
+**1. SonarQube** (Docker). La primera vez, entra a http://localhost:9000 (usuario `admin`, clave `admin`, que pide cambiar) y genera un token en *My Account → Security → Generate Tokens*:
+
+```powershell
+docker run -d --name sonarqube -p 9000:9000 -v sonarqube_data:/opt/sonarqube/data -v sonarqube_extensions:/opt/sonarqube/extensions -v sonarqube_logs:/opt/sonarqube/logs sonarqube:26.11.0.134175-community
+```
+
+**2. Pruebas con cobertura y análisis** (requiere Google Chrome para Karma y Java 17 o superior para el scanner):
+
+```powershell
+cd frontend
+npm run test:ci                      # Karma: 61 pruebas + coverage/frontend (html, lcov y resultados para SonarQube)
+$env:SONAR_TOKEN = "tu_token"
+npm run sonar                        # envía el análisis a http://localhost:9000/dashboard?id=biblioteca-frontend
+```
+
+El reporte HTML de la cobertura queda en `frontend/coverage/frontend/index.html`. Si el scanner no logra descargar su propio Java, se puede usar el instalado: `npx sonar -Dsonar.scanner.skipJreProvisioning=true`.
+
+### Hallazgos corregidos
+
+El primer análisis de SonarQube marcó 2 problemas, que se corrigieron antes de la entrega:
+
+| Regla | Archivo | Corrección |
+|---|---|---|
+| `typescript:S8786`: expresión regular con *backtracking* (posible lentitud) | `environment.ts` | La barra final de la URL se quita con un ciclo, sin expresión regular |
+| `typescript:S9383`: promesa sin manejar | `libro-lista.ts` | El resultado de `router.navigate()` se descarta de forma explícita con `void` (también en `libro-form.ts`) |
 
 ## Semana 6: integración del FrontEnd con el BackEnd en la nube
 
@@ -387,7 +453,7 @@ npm start          # ng serve → http://localhost:4200
 ```powershell
 cd arquetipo\microservicio-arquetipo; .\mvnw.cmd install   # prueba de integración del arquetipo (genera ms-productos: 20 pruebas)
 cd backend;  .\mvnw.cmd test             # 26 pruebas (MockMvc + Mockito, sin BD)
-cd frontend; npx ng test --watch=false   # 23 pruebas Vitest
+cd frontend; npm run test:ci             # 61 pruebas con Karma + Jasmine y cobertura (ver Semana 7)
 ```
 
 Pruebas del backend:
@@ -416,6 +482,19 @@ npx newman run .\backend\postman\Biblioteca.postman_collection.json -e .\backend
 Tiene 15 solicitudes y 30 aserciones, en tres carpetas: **1. CRUD** (los 5 endpoints, más verificaciones), **2. Validaciones y errores** (400 y 404) y **3. Patrón Observer** (`GET /auditoria` debe mostrar CREADO, ACTUALIZADO y ELIMINADO del libro de prueba).
 
 ## Evidencias
+
+### Semana 7: pruebas unitarias y SonarQube
+
+Karma ejecuta las 61 pruebas y genera la cobertura con Istanbul:
+
+![Karma: 61 pruebas aprobadas y resumen de cobertura](docs/evidencias/s7-01-karma-pruebas.png)
+![Reporte de cobertura de Istanbul por carpeta](docs/evidencias/s7-02-cobertura-karma.png)
+
+SonarQube importa la cobertura y los resultados de las pruebas:
+
+![SonarQube: resumen del proyecto biblioteca-frontend con el Quality Gate aprobado](docs/evidencias/s7-03-sonarqube-resumen.jpg)
+![SonarQube: cobertura por archivo](docs/evidencias/s7-04-sonarqube-cobertura.jpg)
+![SonarQube: cobertura de líneas y condiciones, y 61 pruebas unitarias sin errores ni fallas](docs/evidencias/s7-05-sonarqube-pruebas.jpg)
 
 ### Semana 6: CRUD desde el frontend en la nube
 
